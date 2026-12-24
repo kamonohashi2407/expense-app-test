@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>経費・出納管理（軽量版 v2）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* エラーバナー */
+    .error-banner {
+      background: #be123c;
+      color: #ffffff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(190, 18, 60, 0.25);
+    }
+    .error-banner-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .error-banner-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .error-banner-detail {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #ffe4e6;
+      word-break: break-all;
+      margin-top: 2px;
+    }
+    .error-banner-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ヘッダー */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+    .status-badge.ok {
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+    .status-badge.err {
+      background: var(--rose-soft);
+      color: #9f1239;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .status-badge.ok .status-dot { background: var(--emerald); }
+    .status-badge.err .status-dot { background: var(--rose); }
+
+    /* タブナビ */
+    .tabs {
+      display: flex;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 9px;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn:hover {
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    /* メインレイアウト */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .store-wrap {
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* カード */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-desc {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ボタン */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s, opacity 0.15s, transform 0.05s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-rose { background: var(--rose); color: #fff; }
+    .btn-rose:hover { background: #be123c; }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-dark:hover { background: #0f172a; }
+    .btn-ghost { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .btn-ghost:hover { background: #e2e8f0; }
+    .btn-soft-indigo { background: var(--primary-soft); color: var(--primary); }
+    .btn-soft-indigo:hover { background: #e0e7ff; }
+    .btn-soft-rose { background: var(--rose-soft); color: var(--rose); }
+    .btn-soft-rose:hover { background: #ffe4e6; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-lg { width: 100%; padding: 15px 18px; font-size: 16px; border-radius: 12px; }
+
+    /* フォーム */
+    .step-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      margin: 0 0 10px;
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    .textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    /* タブ1：店舗用カテゴリカード */
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cat-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fff;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .cat-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .cat-name { font-weight: 700; font-size: 15px; color: var(--text); }
+    .cat-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .cat-radio {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cat-card.active-expense { border-color: var(--blue); background: var(--blue-soft); }
+    .cat-card.active-expense .cat-radio { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .cat-card.active-cod { border-color: var(--amber); background: var(--amber-soft); }
+    .cat-card.active-cod .cat-radio { border-color: var(--amber); background: var(--amber); color: #fff; }
+    .cat-card.active-replenish { border-color: var(--emerald); background: var(--emerald-soft); }
+    .cat-card.active-replenish .cat-radio { border-color: var(--emerald); background: var(--emerald); color: #fff; }
+
+    /* 金額入力 */
+    .amount-wrap {
+      position: relative;
+    }
+    .amount-input {
+      width: 100%;
+      font-size: 28px;
+      font-weight: 700;
+      padding: 14px 48px 14px 16px;
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      background: #f8fafc;
+      color: var(--text);
+      outline: none;
+    }
+    .amount-input:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .amount-unit {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* 写真入力 */
+    .photo-box {
+      border: 2px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      display: block;
+    }
+    .photo-box:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .photo-preview-wrap {
+      margin-top: 12px;
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      text-align: center;
+    }
+    .photo-preview-wrap img {
+      max-width: 100%;
+      max-height: 240px;
+      display: block;
+      margin: 0 auto;
+    }
+    .photo-clear-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-weight: 700;
+    }
+    .photo-info {
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-size: 11px;
+      padding: 6px 10px;
+      text-align: left;
+    }
+
+    /* 完了バナー */
+    .success-banner {
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 13px;
+    }
+    .success-banner strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    /* 店舗履歴アイテム */
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #f8fafc;
+    }
+    .history-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      background: #e2e8f0;
+    }
+    .thumb-empty {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    /* バッジ */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-expense { background: #dbeafe; color: #1e40af; }
+    .badge-cod { background: #fef3c7; color: #92400e; }
+    .badge-replenish { background: #d1fae5; color: #065f46; }
+    .badge-pending { background: #f1f5f9; color: #475569; }
+    .badge-matched { background: #e0f2fe; color: #0369a1; }
+    .badge-mismatch { background: #ffe4e6; color: #be123c; }
+    .badge-confirmed { background: #d1fae5; color: #047857; }
+
+    /* アラートバナー（7営業日） */
+    .alert-box {
+      background: var(--amber-soft);
+      border: 1px solid #fcd34d;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .alert-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #92400e;
+      margin-bottom: 8px;
+    }
+    .alert-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    /* グリッド */
+    .grid-filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    /* サマリーカード */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-card.highlight-indigo { border-color: #a5b4fc; }
+    .stat-card.highlight-amber { border-color: #fcd34d; background: var(--amber-soft); }
+    .stat-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .stat-value { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .stat-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* テーブル */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    table.data-table th {
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    table.data-table tbody tr:hover {
+      background: #f8fafc;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .diff-pill {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--rose-soft);
+      color: var(--rose);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* A4経費伝票 */
+    .slip-selector {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .slip-sel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .slip-sel-row:hover { background: #f8fafc; }
+
+    #print-slip-area {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 210mm;
+      margin: 0 auto;
+      color: #0f172a;
+      box-shadow: var(--shadow);
+    }
+    .slip-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5em;
+      margin: 0 0 18px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #1e293b;
+    }
+    .slip-head-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .stamp-box {
+      display: inline-flex;
+      border: 1px solid #334155;
+      margin-top: 6px;
+    }
+    .stamp-cell {
+      width: 58px;
+      text-align: center;
+      border-right: 1px solid #334155;
+    }
+    .stamp-cell:last-child { border-right: none; }
+    .stamp-cell-head {
+      background: #f1f5f9;
+      border-bottom: 1px solid #334155;
+      font-size: 10px;
+      padding: 2px 0;
+      font-weight: 700;
+    }
+    .stamp-cell-body { height: 42px; }
+
+    table.slip-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    table.slip-table th, table.slip-table td {
+      border: 1px solid #334155;
+      padding: 6px 8px;
+    }
+    table.slip-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-box.sm { max-width: 400px; }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { margin: 0; font-size: 15px; font-weight: 700; }
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* トースト */
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      padding: 11px 15px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+    }
+    .toast.info { background: #1e293b; }
+    .toast.success { background: var(--emerald); }
+    .toast.error { background: var(--rose); }
+
+    /* A4 印刷用 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      body {
+        background: #fff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .container {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      #tab-hq-export {
+        display: block !important;
+      }
+      #print-slip-area {
+        display: block !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- エラーバナー（Supabaseエラー時にHTTPステータスと応答全文を表示） -->
+  <div id="global-error-banner" class="error-banner no-print hidden">
+    <div class="error-banner-inner">
+      <div>
+        <div class="error-banner-title">Supabase 通信・保存エラー</div>
+        <div id="global-error-text" class="error-banner-detail"></div>
+      </div>
+      <div class="error-banner-actions">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="fetchEntries()">再試行</button>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="hideErrorBanner()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">経費・出納管理（軽量版 v2）</h1>
+            <span id="db-status-badge" class="status-badge">
+              <span class="status-dot"></span>
+              <span id="db-status-text">接続確認中...</span>
+            </span>
+          </div>
+          <p class="brand-sub">Supabase REST直結（端末保存なし） ／ レシート書込禁止・月別封筒保管</p>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="画面切替">
+        <button type="button" id="tab-btn-store" class="tab-btn active" onclick="switchTab('store')">店舗用</button>
+        <button type="button" id="tab-btn-hq-import" class="tab-btn" onclick="switchTab('hq-import')">本社：取込・照合</button>
+        <button type="button" id="tab-btn-hq-export" class="tab-btn" onclick="switchTab('hq-export')">本社：集計・出力</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="container">
+
+    <!-- =======================================================
+         タブ1：店舗用
+         ======================================================= -->
+    <section id="tab-store" class="no-print store-wrap">
+      <div class="card stack">
+        <!-- STEP 1 -->
+        <div>
+          <p class="step-label">STEP 1 : 種類をえらぶ / CHOOSE TYPE</p>
+          <div class="cat-list">
+            <button type="button" id="cat-btn-expense" class="cat-card active-expense" onclick="selectCategory('expense')">
+              <div class="cat-card-left">
+                <div class="cat-icon" style="background:#dbeafe;color:#1d4ed8;">🧾</div>
+                <div>
+                  <div class="cat-name">① レシート（経費）</div>
+                  <div class="cat-sub">Receipt (Expense) ・小口現金から支払</div>
+                </div>
+              </div>
+              <span id="cat-radio-expense" class="cat-radio">✓</span>
+            </button>
+
+            <button type="button" id="cat-btn-cod" class="cat-card" onclick="selectCategory('cod')">
+              <div class="cat-card-left">
+                <div class="cat-icon" style="background:#fef3c7;color:#b45309;">🚚</div>
+                <div>
+                  <div class="cat-name">② 代引き（売上現金から払い）</div>
+                  <div class="cat-sub">COD (From Sales Cash) ・別計算</div>
+                </div>
+              </div>
+              <span id="cat-radio-cod" class="cat-radio"></span>
+            </button>
+
+            <button type="button" id="cat-btn-replenish" class="cat-card" onclick="selectCategory('replenish')">
+              <div class="cat-card-left">
+                <div class="cat-icon" style="background:#d1fae5;color:#047857;">💴</div>
+                <div>
+                  <div class="cat-name">③ 現金補充</div>
+                  <div class="cat-sub">Cash In ・小口現金への入金</div>
+                </div>
+              </div>
+              <span id="cat-radio-replenish" class="cat-radio"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div>
+          <p class="step-label">STEP 2 : 金額 / AMOUNT</p>
+          <div class="amount-wrap">
+            <input id="store-amount" class="amount-input" type="number" inputmode="numeric" min="1" step="1" placeholder="例: 3240">
+            <span class="amount-unit">円</span>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <p class="step-label" style="margin:0;">STEP 3 : 写真 / PHOTO</p>
+            <span class="badge badge-pending">任意・推奨 / Optional</span>
+          </div>
+          <label class="photo-box" for="store-photo-input">
+            <div style="font-size:24px;margin-bottom:4px;">📷</div>
+            <div style="font-size:13px;font-weight:700;color:#1e293b;">カメラで撮る ／ 写真を選ぶ</div>
+            <div style="font-size:11px;color:#64748b;margin-top:2px;">Take Photo or Choose Image（自動で軽量圧縮されます）</div>
+            <input id="store-photo-input" type="file" accept="image/*" class="hidden" onchange="onPhotoSelected(event)">
+          </label>
+          <div id="store-photo-preview-wrap" class="photo-preview-wrap hidden">
+            <img id="store-photo-preview" src="" alt="選択した写真">
+            <button type="button" class="photo-clear-btn" onclick="clearSelectedPhoto()" aria-label="写真を解除">×</button>
+            <div id="store-photo-info" class="photo-info"></div>
+          </div>
+        </div>
+
+        <!-- 送信ボタン -->
+        <button type="button" id="store-submit-btn" class="btn btn-primary btn-lg" onclick="submitStoreEntry()">
+          送信する / SUBMIT
+        </button>
+
+        <!-- 送信完了バナー -->
+        <div id="store-success-banner" class="success-banner hidden">
+          <strong>送信しました！</strong>
+          レシートには書き込まず、そのまま月別封筒に入れてください。<br>
+          <span style="font-size:11px;opacity:0.85;">Sent! Put the receipt in the monthly envelope without writing on it.</span>
+        </div>
+      </div>
+
+      <!-- 本日の送信履歴 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">本日の送信履歴（Supabase最新）</h2>
+          <button type="button" class="btn btn-sm btn-soft-indigo" onclick="fetchEntries()">更新</button>
+        </div>
+        <div id="store-today-list" class="stack" style="gap:10px;">
+          <div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">読み込み中...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         タブ2：本社：取込・照合
+         ======================================================= -->
+    <section id="tab-hq-import" class="no-print stack hidden">
+
+      <!-- 支払期日7営業日前アラート -->
+      <div id="due-alert-box" class="alert-box hidden">
+        <div class="alert-title">支払期日 7営業日前アラート（振込・請求書）</div>
+        <div id="due-alert-list"></div>
+      </div>
+
+      <!-- Gemini JSON一括取り込み -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Gemini出力JSONの一括取り込み</h2>
+            <p class="card-desc">JSON配列を貼り付けて取り込むと、未照合（pending）の店舗データと区分・日付（±1日）で自動突合します。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-soft-indigo" onclick="insertSampleJson()">サンプルJSONを挿入</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="clearJsonInput()">クリア</button>
+          </div>
+        </div>
+        <textarea id="json-input" class="textarea" rows="4" placeholder='[{"entry_date":"2026-12-24","category":"expense","corp":"ウェルネス","account_code":"251-3","vendor":"〇〇青果","description":"野菜","ai_amount":3240,"tax_rate":0.08,"payment_method":"現金","doc_type":"receipt"}]'></textarea>
+        <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <span style="font-size:11px;color:#64748b;">※一致する店舗データがない場合（本社請求書など）は新規登録されます。</span>
+          <button type="button" id="json-import-btn" class="btn btn-primary" onclick="importGeminiJson()">JSONを一括取り込み・自動突合</button>
+        </div>
+      </div>
+
+      <!-- フィルタバー -->
+      <div class="card">
+        <div class="grid-filters">
+          <div>
+            <label class="field-label" for="filter-month">対象月</label>
+            <input id="filter-month" class="input" type="month" onchange="renderHqTable()">
+            <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;cursor:pointer;">
+              <input id="filter-all-period" type="checkbox" onchange="renderHqTable()">
+              <span>全期間を表示</span>
+            </label>
+          </div>
+          <div>
+            <label class="field-label" for="filter-category">区分</label>
+            <select id="filter-category" class="select" onchange="renderHqTable()">
+              <option value="all">すべて</option>
+              <option value="expense">① レシート（経費）</option>
+              <option value="cod">② 代引き（売上現金）</option>
+              <option value="replenish">③ 現金補充</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="filter-status">ステータス</label>
+            <select id="filter-status" class="select" onchange="renderHqTable()">
+              <option value="all">すべて</option>
+              <option value="pending">未照合</option>
+              <option value="matched">一致</option>
+              <option value="mismatch">金額ズレ</option>
+              <option value="confirmed">確定済</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="filter-search">検索（日付/金額/支払先/内容）</label>
+            <input id="filter-search" class="input" type="text" placeholder="例: 3240 や 青果" oninput="renderHqTable()">
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-ghost" onclick="resetFilters()">リセット</button>
+            <button type="button" class="btn btn-soft-indigo" style="flex:1;" onclick="fetchEntries()">最新データを取得</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- データ一覧テーブル -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h2 class="card-title">データ一覧・照合</h2>
+            <span id="hq-count-badge" class="badge badge-pending">0件</span>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>送信日時 / 取引日</th>
+                <th>画像</th>
+                <th>区分</th>
+                <th class="num">店舗金額</th>
+                <th class="num">AI金額</th>
+                <th>科目№</th>
+                <th>支払先 / 内容</th>
+                <th>ステータス</th>
+                <th>伝票NO</th>
+                <th style="text-align:right;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="hq-tbody">
+              <tr><td colspan="10" style="text-align:center;padding:32px;color:#94a3b8;">読み込み中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         タブ3：本社：集計・出力
+         ======================================================= -->
+    <section id="tab-hq-export" class="stack hidden">
+
+      <!-- 集計条件 -->
+      <div class="card no-print">
+        <div class="grid-filters">
+          <div>
+            <label class="field-label" for="export-month">集計対象月</label>
+            <input id="export-month" class="input" type="month" onchange="renderExportTab()">
+          </div>
+          <div>
+            <label class="field-label" for="export-opening">月初残高（円）</label>
+            <input id="export-opening" class="input" type="number" value="0" oninput="renderExportTab()">
+          </div>
+          <div>
+            <label class="field-label" for="export-recorder">記載者名（出納帳K列）</label>
+            <input id="export-recorder" class="input" type="text" value="本社管理" oninput="renderExportTab()">
+          </div>
+        </div>
+      </div>
+
+      <!-- サマリーカード4枚 -->
+      <div class="grid-4 no-print">
+        <div class="stat-card highlight-indigo">
+          <div class="stat-label" style="color:var(--primary);">小口現金残高</div>
+          <div id="sum-petty-balance" class="stat-value">¥0</div>
+          <div class="stat-note">月初残高 ＋ ③補充 − ①経費（代引き除外）</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--emerald);">入金合計（③補充）</div>
+          <div id="sum-replenish" class="stat-value" style="color:var(--emerald);">¥0</div>
+          <div class="stat-note">小口現金への入金</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--rose);">出金合計（①経費）</div>
+          <div id="sum-expense" class="stat-value" style="color:var(--rose);">¥0</div>
+          <div class="stat-note">小口現金からの支払</div>
+        </div>
+        <div class="stat-card highlight-amber">
+          <div class="stat-label" style="color:#92400e;">代引き合計（②売上現金から払・別集計）</div>
+          <div id="sum-cod" class="stat-value" style="color:#92400e;">¥0</div>
+          <div class="stat-note">※小口現金残高には含めません</div>
+        </div>
+      </div>
+
+      <!-- 店舗出納帳プレビュー＆出力 -->
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">店舗出納帳 出力（A〜M列準拠・小口現金のみ）</h2>
+            <p class="card-desc">①経費・③現金補充を対象に出力します（②代引きは下の別表に分離）。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-dark" onclick="copyCashbookTsv(false)">スプシ用コピー（A〜M全列・値）</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="copyCashbookTsv(true)">スプシ用コピー（D・E数式保護：空欄）</button>
+            <button type="button" class="btn btn-sm btn-emerald" onclick="downloadCashbookCsv()">出納帳CSV出力</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>A:経費伝票ＮＯ</th>
+                <th>B:科目</th>
+                <th>C:法人</th>
+                <th>D:部署</th>
+                <th>E:項目</th>
+                <th>F:内容</th>
+                <th>G:支払先</th>
+                <th>H:宛名</th>
+                <th>I:日付</th>
+                <th class="num">J:実現金</th>
+                <th>K:記載者</th>
+                <th class="num">L:入金</th>
+                <th class="num">M:出金</th>
+              </tr>
+            </thead>
+            <tbody id="cashbook-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ② 代引き別表 -->
+      <div class="card no-print" style="border-color:#fde68a;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" style="color:#92400e;">② 代引き・売上現金差引一覧</h2>
+            <p class="card-desc">売上現金から支払った代引き明細の別集計です。</p>
+          </div>
+        </div>
+        <div class="table-wrap" style="border-color:#fde68a;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>伝票NO</th>
+                <th>科目№</th>
+                <th>支払先</th>
+                <th>内容</th>
+                <th class="num">金額</th>
+                <th>備考</th>
+              </tr>
+            </thead>
+            <tbody id="cod-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- A4経費伝票セクション -->
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">A4 経費伝票 作成（最大7明細選択）</h2>
+            <p class="card-desc">チェックした明細が下のA4経費伝票に即時反映されます。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">A4印刷</button>
+            <button type="button" class="btn btn-sm btn-emerald" onclick="exportSlipExcel()">Excel出力 (.xls)</button>
+          </div>
+        </div>
+        <div id="slip-selector" class="slip-selector"></div>
+      </div>
+
+      <!-- A4経費伝票プレビュー（印刷対象） -->
+      <div id="print-slip-area">
+        <h2 class="slip-title">経 費 伝 票</h2>
+
+        <div class="slip-head-grid">
+          <div>
+            <div><strong>法人：</strong>ウェルネスグローバル</div>
+            <div style="margin-top:4px;"><strong>部署：</strong>管理部</div>
+            <div style="margin-top:6px;color:#be123c;font-weight:700;font-size:11px;">
+              ※ウェルネスはー3を科目№の後ろに付けて下さい。
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div><strong>申請日：</strong><span id="slip-today"></span></div>
+            <div class="stamp-box">
+              <div class="stamp-cell">
+                <div class="stamp-cell-head">承認</div>
+                <div class="stamp-cell-body"></div>
+              </div>
+              <div class="stamp-cell">
+                <div class="stamp-cell-head">確認</div>
+                <div class="stamp-cell-body"></div>
+              </div>
+              <div class="stamp-cell">
+                <div class="stamp-cell-head">申請者 印</div>
+                <div class="stamp-cell-body"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <table class="slip-table">
+          <thead>
+            <tr>
+              <th style="width:72px;text-align:center;">科目№</th>
+              <th style="width:92px;text-align:center;">項目</th>
+              <th style="text-align:center;">内容・使用目的</th>
+              <th style="width:92px;text-align:center;">経費発生月</th>
+              <th style="width:72px;text-align:right;">単価</th>
+              <th style="width:44px;text-align:center;">数量</th>
+              <th style="width:84px;text-align:right;">金額</th>
+              <th style="width:50px;text-align:center;">税率</th>
+            </tr>
+          </thead>
+          <tbody id="slip-tbody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" style="text-align:right;font-weight:700;background:#f8fafc;">合　計　金　額</td>
+              <td id="slip-total" style="text-align:right;font-weight:700;font-size:13px;">¥0</td>
+              <td style="background:#f8fafc;"></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <table class="slip-table">
+          <tbody>
+            <tr>
+              <th style="width:105px;text-align:left;">支払い方法</th>
+              <td id="slip-payment-methods" colspan="3">□現金　□振込　□カード払い　□その他</td>
+            </tr>
+            <tr>
+              <th style="text-align:left;">支払先</th>
+              <td id="slip-vendor" colspan="3"></td>
+            </tr>
+            <tr>
+              <th style="text-align:left;">購入希望日</th>
+              <td id="slip-purchase-date" style="width:35%;"></td>
+              <th style="width:90px;text-align:left;">支払期日</th>
+              <td id="slip-due-date"></td>
+            </tr>
+            <tr>
+              <th style="text-align:left;">備考</th>
+              <td id="slip-memo" colspan="3" style="height:48px;vertical-align:top;"></td>
+            </tr>
+            <tr>
+              <th style="text-align:left;">添付書類</th>
+              <td id="slip-attachments" colspan="3">□請求書　□領収書　□見積書　□発注書　□納品書　□その他</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 画像拡大モーダル -->
+  <div id="image-modal" class="modal-backdrop no-print hidden" onclick="closeImageModal()">
+    <div class="modal-box" style="max-width:780px;" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="image-modal-title" class="modal-title">画像プレビュー</h3>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="closeImageModal()">閉じる</button>
+      </div>
+      <div class="modal-body" style="background:#0f172a;text-align:center;">
+        <img id="image-modal-img" src="" alt="拡大画像" style="max-width:100%;max-height:72vh;border-radius:8px;">
+      </div>
+    </div>
+  </div>
+
+  <!-- 編集モーダル -->
+  <div id="edit-modal" class="modal-backdrop no-print hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">データの編集</h3>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="closeEditModal()">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-id">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">取引日 (entry_date)</label>
+            <input id="edit-entry-date" class="input" type="date">
+          </div>
+          <div>
+            <label class="field-label">区分 (category)</label>
+            <select id="edit-category" class="select">
+              <option value="expense">① レシート（経費）</option>
+              <option value="cod">② 代引き（売上現金から払い）</option>
+              <option value="replenish">③ 現金補充</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">法人</label>
+            <input id="edit-corp" class="input" type="text" placeholder="ウェルネス">
+          </div>
+          <div>
+            <label class="field-label">科目№（例: 251-3 / 815-3 / 612-3）</label>
+            <input id="edit-account-code" class="input" type="text" list="account-code-presets" placeholder="251-3">
+            <datalist id="account-code-presets">
+              <option value="251-3">251-3 食材仕入（店舗開発部）</option>
+              <option value="612-3">612-3 消耗品費（管理部）</option>
+              <option value="615-3">615-3 事務用品費（管理部）</option>
+              <option value="621-3">621-3 旅費交通費（管理部）</option>
+              <option value="641-3">641-3 荷造運賃（管理部）</option>
+              <option value="815-3">815-3 雑費（管理部）</option>
+              <option value="111-3">111-3 小口現金補充（店舗）</option>
+            </datalist>
+          </div>
+          <div>
+            <label class="field-label">支払先</label>
+            <input id="edit-vendor" class="input" type="text">
+          </div>
+          <div>
+            <label class="field-label">宛名</label>
+            <input id="edit-addressee" class="input" type="text" placeholder="無 / 売上から入金 等">
+          </div>
+          <div style="grid-column:1 / -1;">
+            <label class="field-label">内容・摘要</label>
+            <input id="edit-description" class="input" type="text">
+          </div>
+          <div>
+            <label class="field-label">店舗金額（円）</label>
+            <input id="edit-store-amount" class="input" type="number">
+          </div>
+          <div>
+            <label class="field-label">AI金額（円）</label>
+            <input id="edit-ai-amount" class="input" type="number">
+          </div>
+          <div>
+            <label class="field-label">単価（円）</label>
+            <input id="edit-unit-price" class="input" type="number">
+          </div>
+          <div>
+            <label class="field-label">数量</label>
+            <input id="edit-quantity" class="input" type="number" value="1">
+          </div>
+          <div>
+            <label class="field-label">税率</label>
+            <select id="edit-tax-rate" class="select">
+              <option value="0.10">10% (0.10)</option>
+              <option value="0.08">8% (0.08)</option>
+              <option value="0.00">0% / 不課税 (0.00)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">支払方法</label>
+            <select id="edit-payment-method" class="select">
+              <option value="現金">現金</option>
+              <option value="代引">代引</option>
+              <option value="振込">振込</option>
+              <option value="カード払い">カード払い</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">書類種別</label>
+            <select id="edit-doc-type" class="select">
+              <option value="receipt">領収書・レシート (receipt)</option>
+              <option value="invoice">請求書 (invoice)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">支払期日（7営業日アラート用）</label>
+            <input id="edit-due-date" class="input" type="date">
+          </div>
+          <div style="grid-column:1 / -1;">
+            <label class="field-label">備考</label>
+            <input id="edit-memo" class="input" type="text">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">キャンセル</button>
+        <button type="button" id="edit-save-btn" class="btn btn-primary" onclick="saveEditModal()">保存して更新</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 削除確認モーダル（confirm()不使用） -->
+  <div id="delete-modal" class="modal-backdrop no-print hidden">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h3 class="modal-title">データの削除確認</h3>
+      </div>
+      <div class="modal-body" style="font-size:13px;color:#475569;">
+        このレコードをSupabaseから完全に削除します。よろしいですか？
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">キャンセル</button>
+        <button type="button" id="delete-confirm-btn" class="btn btn-rose" onclick="confirmDelete()">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トーストコンテナ -->
+  <div id="toast-wrap" class="toast-wrap no-print"></div>
+
+  <script>
+    // =========================================================
+    // 1. Supabase REST / Storage 直結設定（Publishable Keyはapikeyのみ送信）
+    // =========================================================
+    const SUPABASE_URL = 'https://locbsylyftuhsgxaccsn.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ExZFg9ye61tpRCy4sZ99uQ_NzXNAfpn';
+    const TABLE_NAME = 'expense_entries';
+    const BUCKET_NAME = 'expense_receipts';
+
+    // 科目マスタ（出納帳D:部署・E:項目）
+    const ACCOUNT_MASTER = {
+      '251-3': { dept: '店舗開発部', item: '食材仕入' },
+      '251':   { dept: '店舗開発部', item: '食材仕入' },
+      '612-3': { dept: '管理部',     item: '消耗品費' },
+      '612':   { dept: '管理部',     item: '消耗品費' },
+      '615-3': { dept: '管理部',     item: '事務用品費' },
+      '621-3': { dept: '管理部',     item: '旅費交通費' },
+      '641-3': { dept: '管理部',     item: '荷造運賃' },
+      '815-3': { dept: '管理部',     item: '雑費' },
+      '815':   { dept: '管理部',     item: '雑費' },
+      '111-3': { dept: '店舗',       item: '小口現金補充' }
+    };
+
+    // メモリ内状態のみ（localStorageは一切使用しない）
+    let allEntries = [];
+    let selectedCategory = 'expense';
+    let selectedPhotoFile = null;
+    let selectedSlipIds = new Set();
+    let pendingDeleteId = null;
+
+    // =========================================================
+    // 2. 低レベル Supabase fetch ヘルパー（Authorizationヘッダは送らない）
+    // =========================================================
+    async function sbRest(pathAndQuery, options = {}) {
+      const headers = Object.assign({ 'apikey': SUPABASE_KEY }, options.headers || {});
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathAndQuery}`, {
+        method: options.method || 'GET',
+        headers,
+        body: options.body
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}: ${text}`);
+      }
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function sbStorageUpload(objectPath, blob) {
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${objectPath}`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'image/jpeg',
+          'x-upsert': 'true'
+        },
+        body: blob
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        throw new Error(`Storage HTTP ${res.status} ${res.statusText}: ${text}`);
+      }
+      return text ? JSON.parse(text) : null;
+    }
+
+    function getPublicImageUrl(imagePath) {
+      if (!imagePath) return '';
+      return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${imagePath}`;
+    }
+
+    // =========================================================
+    // 3. ユーティリティ
+    // =========================================================
+    function esc(v) {
+      if (v === null || v === undefined) return '';
+      return String(v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function yen(n) {
+      return '¥' + (Number(n) || 0).toLocaleString('ja-JP');
+    }
+
+    function todayYmd() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function currentYm() {
+      return todayYmd().slice(0, 7);
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function lookupAccount(code) {
+      if (!code) return { dept: '', item: '' };
+      const clean = String(code).trim();
+      if (ACCOUNT_MASTER[clean]) return ACCOUNT_MASTER[clean];
+      const base = clean.replace(/-3$/, '');
+      if (ACCOUNT_MASTER[base]) return ACCOUNT_MASTER[base];
+      return { dept: '', item: '' };
+    }
+
+    function countBusinessDaysUntil(dueDateStr) {
+      if (!dueDateStr) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(dueDateStr + 'T00:00:00');
+      if (isNaN(due.getTime())) return null;
+      if (due < today) return -1;
+      let count = 0;
+      const cur = new Date(today);
+      while (cur < due) {
+        cur.setDate(cur.getDate() + 1);
+        const wd = cur.getDay();
+        if (wd !== 0 && wd !== 6) count++;
+      }
+      return count;
+    }
+
+    function setStatus(ok, errorMessage = '') {
+      const badge = document.getElementById('db-status-badge');
+      const text = document.getElementById('db-status-text');
+      const banner = document.getElementById('global-error-banner');
+      const errText = document.getElementById('global-error-text');
+      if (ok) {
+        badge.className = 'status-badge ok';
+        text.textContent = '接続中（Supabase直結 v2）';
+        banner.classList.add('hidden');
+      } else {
+        badge.className = 'status-badge err';
+        text.textContent = '接続エラー';
+        errText.textContent = errorMessage;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function hideErrorBanner() {
+      document.getElementById('global-error-banner').classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    function copyToClipboard(text, okMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(okMsg, 'success');
+          return;
+        }
+      } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(okMsg, 'success'))
+          .catch(() => showToast('コピーに失敗しました。', 'error'));
+      } else {
+        showToast('コピーに失敗しました。', 'error');
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================
+    // 4. タブ切替・データ取得
+    // =========================================================
+    function switchTab(name) {
+      ['store', 'hq-import', 'hq-export'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+        document.getElementById('tab-btn-' + t).classList.toggle('active', t === name);
+      });
+      if (name === 'store') renderStoreToday();
+      if (name === 'hq-import') { renderDueAlerts(); renderHqTable(); }
+      if (name === 'hq-export') renderExportTab();
+    }
+
+    async function fetchEntries() {
+      try {
+        const data = await sbRest(`${TABLE_NAME}?select=*&order=created_at.desc&limit=300`);
+        allEntries = Array.isArray(data) ? data : [];
+        setStatus(true);
+        renderStoreToday();
+        renderDueAlerts();
+        renderHqTable();
+        renderExportTab();
+      } catch (err) {
+        setStatus(false, err.message);
+        showToast('Supabase取得エラー', 'error');
+      }
+    }
+
+    // =========================================================
+    // 5. タブ1：店舗用
+    // =========================================================
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      ['expense', 'cod', 'replenish'].forEach(c => {
+        const btn = document.getElementById('cat-btn-' + c);
+        const rad = document.getElementById('cat-radio-' + c);
+        btn.className = 'cat-card' + (c === cat ? ` active-${c}` : '');
+        rad.textContent = c === cat ? '✓' : '';
+      });
+    }
+
+    function onPhotoSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      selectedPhotoFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('store-photo-preview').src = ev.target.result;
+        document.getElementById('store-photo-info').textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+        document.getElementById('store-photo-preview-wrap').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedPhoto() {
+      selectedPhotoFile = null;
+      document.getElementById('store-photo-input').value = '';
+      document.getElementById('store-photo-preview').src = '';
+      document.getElementById('store-photo-preview-wrap').classList.add('hidden');
+    }
+
+    function compressImage(file, maxSide = 1200, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error('画像圧縮に失敗しました。'));
+          }, 'image/jpeg', quality);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('画像の読み込みに失敗しました。'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function submitStoreEntry() {
+      const amtInput = document.getElementById('store-amount');
+      const amount = parseInt(amtInput.value, 10);
+      if (isNaN(amount) || amount <= 0) {
+        showToast('金額を入力してください / Please enter amount', 'error');
+        amtInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById('store-submit-btn');
+      btn.disabled = true;
+      btn.textContent = '送信中... / SENDING...';
+      document.getElementById('store-success-banner').classList.add('hidden');
+
+      try {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mi = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        const entryDate = `${yyyy}-${mm}-${dd}`;
+        const ym = `${yyyy}-${mm}`;
+
+        let imagePath = null;
+        let imageFilename = null;
+
+        if (selectedPhotoFile) {
+          const blob = await compressImage(selectedPhotoFile, 1200, 0.72);
+          imageFilename = `${yyyy}${mm}${dd}_${hh}${mi}${ss}_${selectedCategory}_${amount}.jpg`;
+          imagePath = `${ym}/${imageFilename}`;
+          await sbStorageUpload(imagePath, blob);
+        }
+
+        const payload = {
+          entry_date: entryDate,
+          category: selectedCategory,
+          payment_source: selectedCategory === 'cod' ? 'sales_cash' : 'petty_cash',
+          store_amount: amount,
+          image_path: imagePath,
+          image_filename: imageFilename,
+          status: 'pending',
+          corp: 'ウェルネス',
+          payment_method: selectedCategory === 'cod' ? '代引' : '現金',
+          doc_type: 'receipt',
+          quantity: 1,
+          tax_rate: 0.10
+        };
+
+        await sbRest(TABLE_NAME, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        amtInput.value = '';
+        clearSelectedPhoto();
+        document.getElementById('store-success-banner').classList.remove('hidden');
+        showToast('Supabaseに保存しました！', 'success');
+        await fetchEntries();
+      } catch (err) {
+        setStatus(false, err.message);
+        showToast('送信エラー: 画面上部の赤い表示を確認してください', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送信する / SUBMIT';
+      }
+    }
+
+    function catBadge(cat) {
+      if (cat === 'expense') return '<span class="badge badge-expense">① 経費</span>';
+      if (cat === 'cod') return '<span class="badge badge-cod">② 代引き</span>';
+      if (cat === 'replenish') return '<span class="badge badge-replenish">③ 補充</span>';
+      return `<span class="badge badge-pending">${esc(cat)}</span>`;
+    }
+
+    function statusBadge(st) {
+      if (st === 'pending') return '<span class="badge badge-pending">未照合</span>';
+      if (st === 'matched') return '<span class="badge badge-matched">一致</span>';
+      if (st === 'mismatch') return '<span class="badge badge-mismatch">金額ズレ</span>';
+      if (st === 'confirmed') return '<span class="badge badge-confirmed">確定済</span>';
+      return `<span class="badge badge-pending">${esc(st)}</span>`;
+    }
+
+    function renderStoreToday() {
+      const wrap = document.getElementById('store-today-list');
+      const today = todayYmd();
+      const rows = allEntries.filter(e => e.entry_date === today || (e.created_at && e.created_at.slice(0, 10) === today));
+      if (rows.length === 0) {
+        wrap.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">本日の送信データはまだありません。</div>';
+        return;
+      }
+      wrap.innerHTML = rows.map(e => {
+        const url = getPublicImageUrl(e.image_path);
+        const thumb = url
+          ? `<img class="thumb" src="${esc(url)}" alt="写真" onclick="openImageModal('${esc(url)}','${esc(e.image_filename || 'レシート')}')">`
+          : `<div class="thumb-empty">写真なし</div>`;
+        return `
+          <div class="history-item">
+            <div class="history-left">
+              ${thumb}
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${catBadge(e.category)}
+                  <span style="font-size:11px;color:#64748b;">${esc(fmtDateTime(e.created_at).slice(11))}</span>
+                </div>
+                <div style="font-size:12px;color:#475569;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  ${esc(e.vendor || e.description || '（未照合）')}
+                </div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-weight:700;font-size:14px;">${yen(e.store_amount)}</div>
+              <div style="margin-top:2px;">${statusBadge(e.status)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 6. タブ2：本社：取込・照合
+    // =========================================================
+    function renderDueAlerts() {
+      const box = document.getElementById('due-alert-box');
+      const list = document.getElementById('due-alert-list');
+      const alerts = allEntries.filter(e => {
+        if (!e.due_date || e.status === 'confirmed') return false;
+        const bd = countBusinessDaysUntil(e.due_date);
+        return bd !== null && bd <= 7;
+      });
+      if (alerts.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = alerts.map(e => {
+        const bd = countBusinessDaysUntil(e.due_date);
+        const pill = bd < 0
+          ? '<span class="badge badge-mismatch">期限超過</span>'
+          : `<span class="badge badge-cod">残り${bd}営業日</span>`;
+        const amt = e.ai_amount !== null && e.ai_amount !== undefined ? e.ai_amount : e.store_amount;
+        return `
+          <div class="alert-row">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${pill}
+              <strong>期日: ${esc(e.due_date)}</strong>
+              <span>${esc(e.vendor || '支払先未設定')} ／ ${esc(e.description || '')}</span>
+            </div>
+            <strong>${yen(amt)}</strong>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function insertSampleJson() {
+      const today = todayYmd();
+      const sample = [
+        {
+          entry_date: today,
+          category: 'expense',
+          corp: 'ウェルネス',
+          account_code: '251-3',
+          vendor: '〇〇青果',
+          description: '長ねぎ・キャベツほか',
+          addressee: '無',
+          unit_price: 3240,
+          quantity: 1,
+          ai_amount: 3240,
+          tax_rate: 0.08,
+          payment_method: '現金',
+          doc_type: 'receipt',
+          due_date: null,
+          memo: ''
+        },
+        {
+          entry_date: today,
+          category: 'cod',
+          corp: 'ウェルネス',
+          account_code: '251-3',
+          vendor: '〇〇ミート',
+          description: '冷凍食材 代引き',
+          addressee: '',
+          unit_price: 18500,
+          quantity: 1,
+          ai_amount: 18500,
+          tax_rate: 0.08,
+          payment_method: '代引',
+          doc_type: 'receipt',
+          due_date: null,
+          memo: '売上現金より支払'
+        }
+      ];
+      document.getElementById('json-input').value = JSON.stringify(sample, null, 2);
+    }
+
+    function clearJsonInput() {
+      document.getElementById('json-input').value = '';
+    }
+
+    function withinOneDay(d1, d2) {
+      if (!d1 || !d2) return false;
+      const t1 = new Date(d1 + 'T00:00:00').getTime();
+      const t2 = new Date(d2 + 'T00:00:00').getTime();
+      return Math.abs(t1 - t2) <= 86400000;
+    }
+
+    async function importGeminiJson() {
+      const raw = document.getElementById('json-input').value.trim();
+      if (!raw) {
+        showToast('JSONを貼り付けてください。', 'error');
+        return;
+      }
+      let items;
+      try {
+        items = JSON.parse(raw);
+        if (!Array.isArray(items)) items = [items];
+      } catch (e) {
+        showToast('JSON形式エラー: ' + e.message, 'error');
+        return;
+      }
+
+      const btn = document.getElementById('json-import-btn');
+      btn.disabled = true;
+      btn.textContent = '取り込み中...';
+
+      try {
+        const pendingPool = allEntries.filter(e => e.status === 'pending');
+        const usedIds = new Set();
+        let matched = 0, mismatched = 0, inserted = 0;
+
+        for (const item of items) {
+          const entryDate = item.entry_date || item.date || todayYmd();
+          const category = ['expense', 'cod', 'replenish'].includes(item.category) ? item.category : 'expense';
+          const aiAmount = Number(item.ai_amount !== undefined ? item.ai_amount : item.amount_total) || 0;
+          const paymentSource = item.payment_source || (category === 'cod' ? 'sales_cash' : 'petty_cash');
+
+          // 金額一致を優先しつつ、同区分・日付±1日以内の未照合レコードを検索
+          const candidates = pendingPool.filter(p => !usedIds.has(p.id) && p.category === category && withinOneDay(p.entry_date, entryDate));
+          const target = candidates.find(p => Number(p.store_amount) === aiAmount) || candidates[0];
+
+          const fields = {
+            entry_date: entryDate,
+            category,
+            payment_source: paymentSource,
+            corp: item.corp || 'ウェルネス',
+            account_code: item.account_code || null,
+            vendor: item.vendor || null,
+            description: item.description || null,
+            addressee: item.addressee || null,
+            unit_price: item.unit_price !== undefined ? Number(item.unit_price) : aiAmount,
+            quantity: item.quantity !== undefined ? Number(item.quantity) : 1,
+            ai_amount: aiAmount,
+            tax_rate: item.tax_rate !== undefined ? Number(item.tax_rate) : 0.10,
+            payment_method: item.payment_method || (category === 'cod' ? '代引' : '現金'),
+            doc_type: item.doc_type === 'invoice' ? 'invoice' : 'receipt',
+            due_date: item.due_date || null,
+            memo: item.memo || null
+          };
+
+          if (target) {
+            usedIds.add(target.id);
+            const isMatch = Number(target.store_amount) === aiAmount;
+            await sbRest(`${TABLE_NAME}?id=eq.${encodeURIComponent(target.id)}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(Object.assign({}, fields, { status: isMatch ? 'matched' : 'mismatch' }))
+            });
+            if (isMatch) matched++; else mismatched++;
+          } else {
+            await sbRest(TABLE_NAME, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(Object.assign({}, fields, {
+                store_amount: aiAmount,
+                status: 'matched'
+              }))
+            });
+            inserted++;
+          }
+        }
+
+        clearJsonInput();
+        showToast(`取込完了: 一致${matched}件 / ズレ${mismatched}件 / 新規${inserted}件`, 'success');
+        await fetchEntries();
+      } catch (err) {
+        setStatus(false, err.message);
+        showToast('JSON取り込みエラー', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'JSONを一括取り込み・自動突合';
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-month').value = currentYm();
+      document.getElementById('filter-all-period').checked = false;
+      document.getElementById('filter-category').value = 'all';
+      document.getElementById('filter-status').value = 'all';
+      document.getElementById('filter-search').value = '';
+      renderHqTable();
+    }
+
+    function renderHqTable() {
+      const tbody = document.getElementById('hq-tbody');
+      const ym = document.getElementById('filter-month').value;
+      const allPeriod = document.getElementById('filter-all-period').checked;
+      const cat = document.getElementById('filter-category').value;
+      const st = document.getElementById('filter-status').value;
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      const filtered = allEntries.filter(e => {
+        if (!allPeriod && ym && (!e.entry_date || !e.entry_date.startsWith(ym))) return false;
+        if (cat !== 'all' && e.category !== cat) return false;
+        if (st !== 'all' && e.status !== st) return false;
+        if (q) {
+          const hay = [e.entry_date, fmtDateTime(e.created_at), e.store_amount, e.ai_amount, e.vendor, e.description, e.account_code, e.slip_no].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('hq-count-badge').textContent = `${filtered.length}件`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:32px;color:#94a3b8;">該当するデータがありません。（「全期間を表示」にチェックすると他月のデータも表示されます）</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(e => {
+        const url = getPublicImageUrl(e.image_path);
+        const thumb = url
+          ? `<img class="thumb" src="${esc(url)}" alt="画像" onclick="openImageModal('${esc(url)}','${esc(e.image_filename || 'レシート')}')">`
+          : '<span style="color:#cbd5e1;">-</span>';
+
+        let aiHtml = '<span style="color:#94a3b8;">-</span>';
+        if (e.ai_amount !== null && e.ai_amount !== undefined) {
+          const diff = Number(e.ai_amount) - Number(e.store_amount);
+          const diffHtml = diff !== 0
+            ? `<div><span class="diff-pill">差額 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}</span></div>`
+            : '';
+          aiHtml = `<div style="font-weight:700;${diff !== 0 ? 'color:var(--rose);' : ''}">${yen(e.ai_amount)}</div>${diffHtml}`;
+        }
+
+        const confirmBtn = e.status !== 'confirmed'
+          ? `<button type="button" class="btn btn-sm btn-emerald" onclick="confirmEntry('${esc(e.id)}')">確定</button>`
+          : '';
+
+        return `
+          <tr>
+            <td style="white-space:nowrap;">
+              <div style="font-weight:700;">${esc(e.entry_date || '-')}</div>
+              <div style="font-size:10px;color:#94a3b8;">${esc(fmtDateTime(e.created_at))}</div>
+            </td>
+            <td>${thumb}</td>
+            <td>${catBadge(e.category)}</td>
+            <td class="num" style="font-weight:700;">${yen(e.store_amount)}</td>
+            <td class="num">${aiHtml}</td>
+            <td class="mono">${esc(e.account_code || '-')}</td>
+            <td style="max-width:210px;">
+              <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.vendor || '-')}</div>
+              <div style="font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.description || '')}</div>
+            </td>
+            <td>${statusBadge(e.status)}</td>
+            <td class="mono" style="font-size:11px;">${esc(e.slip_no || '-')}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <div style="display:inline-flex;gap:5px;">
+                ${confirmBtn}
+                <button type="button" class="btn btn-sm btn-ghost" onclick="openEditModal('${esc(e.id)}')">編集</button>
+                <button type="button" class="btn btn-sm btn-soft-rose" onclick="openDeleteModal('${esc(e.id)}')">削除</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function confirmEntry(id) {
+      const item = allEntries.find(e => e.id === id);
+      if (!item) return;
+      const d = item.entry_date || todayYmd();
+      const prefix = `現金${d.slice(2, 4)}-${d.slice(5, 7)}`;
+      let maxSeq = 0;
+      allEntries.forEach(e => {
+        if (e.slip_no && e.slip_no.startsWith(prefix)) {
+          const n = parseInt(e.slip_no.slice(prefix.length), 10);
+          if (!isNaN(n) && n > maxSeq) maxSeq = n;
+        }
+      });
+      const slipNo = item.slip_no || `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+      try {
+        await sbRest(`${TABLE_NAME}?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status: 'confirmed',
+            slip_no: slipNo,
+            confirmed_at: new Date().toISOString()
+          })
+        });
+        showToast(`確定しました（${slipNo}）`, 'success');
+        await fetchEntries();
+      } catch (err) {
+        setStatus(false, err.message);
+        showToast('確定エラー', 'error');
+      }
+    }
+
+    // モーダル制御
+    function openImageModal(url, title) {
+      document.getElementById('image-modal-img').src = url;
+      document.getElementById('image-modal-title').textContent = title;
+      document.getElementById('image-modal').classList.remove('hidden');
+    }
+    function closeImageModal() {
+      document.getElementById('image-modal').classList.add('hidden');
+      document.getElementById('image-modal-img').src = '';
+    }
+
+    function openEditModal(id) {
+      const e = allEntries.find(x => x.id === id);
+      if (!e) return;
+      document.getElementById('edit-id').value = e.id;
+      document.getElementById('edit-entry-date').value = e.entry_date || todayYmd();
+      document.getElementById('edit-category').value = e.category || 'expense';
+      document.getElementById('edit-corp').value = e.corp || 'ウェルネス';
+      document.getElementById('edit-account-code').value = e.account_code || '';
+      document.getElementById('edit-vendor').value = e.vendor || '';
+      document.getElementById('edit-addressee').value = e.addressee || '';
+      document.getElementById('edit-description').value = e.description || '';
+      document.getElementById('edit-store-amount').value = e.store_amount !== null ? e.store_amount : 0;
+      document.getElementById('edit-ai-amount').value = e.ai_amount !== null && e.ai_amount !== undefined ? e.ai_amount : '';
+      document.getElementById('edit-unit-price').value = e.unit_price !== null && e.unit_price !== undefined ? e.unit_price : '';
+      document.getElementById('edit-quantity').value = e.quantity || 1;
+      document.getElementById('edit-tax-rate').value = e.tax_rate !== null && e.tax_rate !== undefined ? Number(e.tax_rate).toFixed(2) : '0.10';
+      document.getElementById('edit-payment-method').value = e.payment_method || '現金';
+      document.getElementById('edit-doc-type').value = e.doc_type || 'receipt';
+      document.getElementById('edit-due-date').value = e.due_date || '';
+      document.getElementById('edit-memo').value = e.memo || '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    async function saveEditModal() {
+      const id = document.getElementById('edit-id').value;
+      const cat = document.getElementById('edit-category').value;
+      const aiRaw = document.getElementById('edit-ai-amount').value;
+      const unitRaw = document.getElementById('edit-unit-price').value;
+
+      const payload = {
+        entry_date: document.getElementById('edit-entry-date').value || todayYmd(),
+        category: cat,
+        payment_source: cat === 'cod' ? 'sales_cash' : 'petty_cash',
+        corp: document.getElementById('edit-corp').value.trim() || 'ウェルネス',
+        account_code: document.getElementById('edit-account-code').value.trim() || null,
+        vendor: document.getElementById('edit-vendor').value.trim() || null,
+        addressee: document.getElementById('edit-addressee').value.trim() || null,
+        description: document.getElementById('edit-description').value.trim() || null,
+        store_amount: parseInt(document.getElementById('edit-store-amount').value, 10) || 0,
+        ai_amount: aiRaw === '' ? null : parseInt(aiRaw, 10),
+        unit_price: unitRaw === '' ? null : parseInt(unitRaw, 10),
+        quantity: parseInt(document.getElementById('edit-quantity').value, 10) || 1,
+        tax_rate: parseFloat(document.getElementById('edit-tax-rate').value) || 0,
+        payment_method: document.getElementById('edit-payment-method').value,
+        doc_type: document.getElementById('edit-doc-type').value,
+        due_date: document.getElementById('edit-due-date').value || null,
+        memo: document.getElementById('edit-memo').value.trim() || null
+      };
+
+      try {
+        await sbRest(`${TABLE_NAME}?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        closeEditModal();
+        showToast('更新しました。', 'success');
+        await fetchEntries();
+      } catch (err) {
+        setStatus(false, err.message);
+        showToast('更新エラー', 'error');
+      }
+    }
+
+    function openDeleteModal(id) {
+      pendingDeleteId = id;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+    async function confirmDelete() {
+      if (!pendingDeleteId) return;
+      try {
+        await sbRest(`${TABLE_NAME}?id=eq.${encodeURIComponent(pendingDeleteId)}`, { method: 'DELETE' });
+        closeDeleteModal();
+        showToast('削除しました。', 'success');
+        await fetchEntries();
+      } catch (err) {
+        setStatus(false, err.message);
+        showToast('削除エラー', 'error');
+      }
+    }
+
+    // =========================================================
+    // 7. タブ3：本社：集計・出力
+    // =========================================================
+    function effectiveAmount(e) {
+      if (e.ai_amount !== null && e.ai_amount !== undefined && Number(e.ai_amount) > 0) return Number(e.ai_amount);
+      return Number(e.store_amount) || 0;
+    }
+
+    function getMonthEntries() {
+      const ym = document.getElementById('export-month').value || currentYm();
+      return allEntries
+        .filter(e => e.entry_date && e.entry_date.startsWith(ym))
+        .sort((a, b) => (a.entry_date || '').localeCompare(b.entry_date || ''));
+    }
+
+    function renderExportTab() {
+      const rows = getMonthEntries();
+      const opening = Number(document.getElementById('export-opening').value) || 0;
+      const recorder = document.getElementById('export-recorder').value.trim();
+
+      const petty = rows.filter(e => e.category === 'expense' || e.category === 'replenish');
+      const cod = rows.filter(e => e.category === 'cod');
+
+      let replenishTotal = 0, expenseTotal = 0, codTotal = 0;
+      petty.forEach(e => {
+        const amt = effectiveAmount(e);
+        if (e.category === 'replenish') replenishTotal += amt;
+        else if (e.category === 'expense') expenseTotal += amt;
+      });
+      cod.forEach(e => { codTotal += effectiveAmount(e); });
+
+      document.getElementById('sum-petty-balance').textContent = yen(opening + replenishTotal - expenseTotal);
+      document.getElementById('sum-replenish').textContent = yen(replenishTotal);
+      document.getElementById('sum-expense').textContent = yen(expenseTotal);
+      document.getElementById('sum-cod').textContent = yen(codTotal);
+
+      // 出納帳テーブル
+      const cbTbody = document.getElementById('cashbook-tbody');
+      if (petty.length === 0) {
+        cbTbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;color:#94a3b8;">対象月の小口現金データがありません。</td></tr>';
+      } else {
+        cbTbody.innerHTML = petty.map(e => {
+          const acc = lookupAccount(e.account_code);
+          const amt = effectiveAmount(e);
+          const inAmt = e.category === 'replenish' ? amt.toLocaleString() : '';
+          const outAmt = e.category === 'expense' ? amt.toLocaleString() : '';
+          return `
+            <tr>
+              <td class="mono">${esc(e.slip_no || '')}</td>
+              <td class="mono">${esc(e.account_code || '')}</td>
+              <td>${esc(e.corp || 'ウェルネス')}</td>
+              <td style="color:#64748b;">${esc(acc.dept)}</td>
+              <td style="color:#64748b;">${esc(acc.item)}</td>
+              <td>${esc(e.description || '')}</td>
+              <td>${esc(e.vendor || '')}</td>
+              <td>${esc(e.addressee || '')}</td>
+              <td style="white-space:nowrap;">${esc(e.entry_date || '')}</td>
+              <td class="num"></td>
+              <td>${esc(recorder)}</td>
+              <td class="num" style="color:var(--emerald);font-weight:700;">${inAmt}</td>
+              <td class="num" style="color:var(--rose);font-weight:700;">${outAmt}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 代引き別表
+      const codTbody = document.getElementById('cod-tbody');
+      if (cod.length === 0) {
+        codTbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:#94a3b8;">対象月の代引きデータがありません。</td></tr>';
+      } else {
+        codTbody.innerHTML = cod.map(e => `
+          <tr>
+            <td style="white-space:nowrap;">${esc(e.entry_date || '')}</td>
+            <td class="mono">${esc(e.slip_no || '')}</td>
+            <td class="mono">${esc(e.account_code || '')}</td>
+            <td>${esc(e.vendor || '')}</td>
+            <td>${esc(e.description || '')}</td>
+            <td class="num" style="font-weight:700;color:#92400e;">${yen(effectiveAmount(e))}</td>
+            <td>${esc(e.memo || '')}</td>
+          </tr>
+        `).join('');
+      }
+
+      // 伝票セレクター
+      const sel = document.getElementById('slip-selector');
+      if (rows.length === 0) {
+        sel.innerHTML = '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px;">対象月のデータがありません。</div>';
+      } else {
+        sel.innerHTML = rows.map(e => `
+          <label class="slip-sel-row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <input type="checkbox" ${selectedSlipIds.has(e.id) ? 'checked' : ''} onchange="toggleSlipId('${esc(e.id)}', this.checked)">
+              <span class="mono" style="color:#64748b;">${esc(e.entry_date || '')}</span>
+              <strong>${esc(e.vendor || '支払先未設定')}</strong>
+              <span style="color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.description || '')}</span>
+            </div>
+            <strong>${yen(effectiveAmount(e))}</strong>
+          </label>
+        `).join('');
+      }
+
+      renderSlipPreview();
+    }
+
+    function buildCashbookRows(blankDE) {
+      const recorder = document.getElementById('export-recorder').value.trim();
+      return getMonthEntries()
+        .filter(e => e.category === 'expense' || e.category === 'replenish')
+        .map(e => {
+          const acc = lookupAccount(e.account_code);
+          const amt = effectiveAmount(e);
+          return [
+            e.slip_no || '',
+            e.account_code || '',
+            e.corp || 'ウェルネス',
+            blankDE ? '' : acc.dept,
+            blankDE ? '' : acc.item,
+            e.description || '',
+            e.vendor || '',
+            e.addressee || '',
+            e.entry_date || '',
+            '',
+            recorder,
+            e.category === 'replenish' ? amt : '',
+            e.category === 'expense' ? amt : ''
+          ];
+        });
+    }
+
+    function copyCashbookTsv(blankDE) {
+      const rows = buildCashbookRows(blankDE);
+      if (rows.length === 0) {
+        showToast('コピー対象データがありません。', 'error');
+        return;
+      }
+      const tsv = rows.map(r => r.map(v => String(v).replace(/\t|\n/g, ' ')).join('\t')).join('\n');
+      copyToClipboard(tsv, blankDE ? 'D・E数式保護モードでコピーしました！' : 'A〜M全列（値）をコピーしました！');
+    }
+
+    function downloadCashbookCsv() {
+      const header = ['経費伝票ＮＯ', '科目', '法人', '部署', '項目', '内容', '支払先', '宛名', '日付', '実現金', '記載者', '入金', '出金'];
+      const rows = buildCashbookRows(false);
+      const lines = [header, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const ym = document.getElementById('export-month').value || currentYm();
+      triggerDownload(blob, `店舗出納帳_${ym}.csv`);
+    }
+
+    function toggleSlipId(id, checked) {
+      if (checked) {
+        if (selectedSlipIds.size >= 7) {
+          showToast('A4経費伝票は最大7明細まで選択できます。', 'error');
+          renderExportTab();
+          return;
+        }
+        selectedSlipIds.add(id);
+      } else {
+        selectedSlipIds.delete(id);
+      }
+      renderSlipPreview();
+    }
+
+    function renderSlipPreview() {
+      document.getElementById('slip-today').textContent = todayYmd().replace(/-/g, '/');
+      const selected = allEntries.filter(e => selectedSlipIds.has(e.id)).slice(0, 7);
+      let total = 0;
+      const html = [];
+
+      for (let i = 0; i < 7; i++) {
+        const e = selected[i];
+        if (e) {
+          const acc = lookupAccount(e.account_code);
+          const amt = effectiveAmount(e);
+          const qty = e.quantity || 1;
+          const unit = e.unit_price !== null && e.unit_price !== undefined ? e.unit_price : Math.round(amt / qty);
+          const ymStr = e.entry_date ? `${e.entry_date.slice(0, 4)}年${parseInt(e.entry_date.slice(5, 7), 10)}月` : '';
+          const taxStr = e.tax_rate !== null && e.tax_rate !== undefined ? `${Math.round(Number(e.tax_rate) * 100)}%` : '10%';
+          total += amt;
+          html.push(`
+            <tr>
+              <td class="mono" style="text-align:center;">${esc(e.account_code || '')}</td>
+              <td style="text-align:center;">${esc(acc.item)}</td>
+              <td>${esc(e.description || e.vendor || '')}</td>
+              <td style="text-align:center;">${esc(ymStr)}</td>
+              <td class="num">${unit.toLocaleString()}</td>
+              <td style="text-align:center;">${qty}</td>
+              <td class="num" style="font-weight:700;">${amt.toLocaleString()}</td>
+              <td style="text-align:center;">${taxStr}</td>
+            </tr>
+          `);
+        } else {
+          html.push('<tr><td style="height:26px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
+        }
+      }
+
+      document.getElementById('slip-tbody').innerHTML = html.join('');
+      document.getElementById('slip-total').textContent = yen(total);
+
+      const methods = new Set(selected.map(s => s.payment_method));
+      document.getElementById('slip-payment-methods').textContent =
+        ['現金', '振込', 'カード払い', 'その他'].map(m => (methods.has(m) ? '■' : '□') + m).join('　');
+
+      document.getElementById('slip-vendor').textContent =
+        [...new Set(selected.map(s => s.vendor).filter(Boolean))].join(' ／ ');
+
+      const first = selected[0];
+      document.getElementById('slip-purchase-date').textContent = first && first.entry_date ? first.entry_date : '';
+      document.getElementById('slip-due-date').textContent = first && first.due_date ? first.due_date : '';
+      document.getElementById('slip-memo').textContent = selected.map(s => s.memo).filter(Boolean).join(' ／ ');
+
+      const hasInv = selected.some(s => s.doc_type === 'invoice');
+      const hasRec = selected.some(s => s.doc_type !== 'invoice');
+      document.getElementById('slip-attachments').textContent = [
+        (hasInv ? '■' : '□') + '請求書',
+        (hasRec ? '■' : '□') + '領収書',
+        '□見積書',
+        '□発注書',
+        '□納品書',
+        '□その他'
+      ].join('　');
+    }
+
+    function exportSlipExcel() {
+      const inner = document.getElementById('print-slip-area').innerHTML;
+      const doc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"><style>table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;font-size:11pt;}</style></head>
+        <body>${inner}</body>
+        </html>
+      `;
+      const blob = new Blob(['\uFEFF' + doc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      triggerDownload(blob, `経費伝票_${todayYmd()}.xls`);
+    }
+
+    // =========================================================
+    // 8. 初期化
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const ym = currentYm();
+      document.getElementById('filter-month').value = ym;
+      document.getElementById('export-month').value = ym;
+      fetchEntries();
+    });
+  </script>
+</body>
+</html>
