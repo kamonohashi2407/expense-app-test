@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>経費・出納管理（軽量版 v2.1）</title>
+  <title>経費・出納管理（軽量版 v2.2）</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -860,7 +860,7 @@
         </div>
         <div>
           <div class="brand-title-row">
-            <h1 class="brand-title">経費・出納管理（軽量版 v2.1）</h1>
+            <h1 class="brand-title">経費・出納管理（軽量版 v2.2）</h1>
             <span id="db-status-badge" class="status-badge">
               <span class="status-dot"></span>
               <span id="db-status-text">接続確認中...</span>
@@ -927,17 +927,8 @@
 
         <!-- STEP 2 -->
         <div>
-          <p class="step-label">STEP 2 : 金額 / AMOUNT</p>
-          <div class="amount-wrap">
-            <input id="store-amount" class="amount-input" type="number" inputmode="numeric" min="1" step="1" placeholder="例: 3240">
-            <span class="amount-unit">円</span>
-          </div>
-        </div>
-
-        <!-- STEP 3 -->
-        <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <p class="step-label" style="margin:0;">STEP 3 : 写真 / PHOTO</p>
+            <p class="step-label" style="margin:0;">STEP 2 : 写真 / PHOTO</p>
             <span class="badge badge-pending">任意・推奨 / Optional</span>
           </div>
           <div class="photo-btn-grid">
@@ -959,6 +950,15 @@
             <img id="store-photo-preview" src="" alt="選択した写真">
             <button type="button" class="photo-clear-btn" onclick="clearSelectedPhoto()" aria-label="写真を解除">×</button>
             <div id="store-photo-info" class="photo-info"></div>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div>
+          <p class="step-label">STEP 3 : 金額 / AMOUNT</p>
+          <div class="amount-wrap">
+            <input id="store-amount" class="amount-input" type="number" inputmode="numeric" min="1" step="1" placeholder="例: 3240">
+            <span class="amount-unit">円</span>
           </div>
         </div>
 
@@ -1576,7 +1576,7 @@
       const errText = document.getElementById('global-error-text');
       if (ok) {
         badge.className = 'status-badge ok';
-        text.textContent = '接続中（Supabase直結 v2.1）';
+        text.textContent = '接続中（Supabase直結 v2.2）';
         banner.classList.add('hidden');
       } else {
         badge.className = 'status-badge err';
